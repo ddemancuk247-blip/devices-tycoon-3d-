@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NexTech: Hardware Tycoon</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Підключення Three.js, OrbitControls та GLTFLoader через CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+    <!-- Головний екран 16:9 -->
+    <div id="game-container">
+        
+        <!-- Верхня панель HUD -->
+        <header id="top-hud">
+            <div class="hud-left">
+                <div class="brand-badge">
+                    <span class="brand-logo-icon">◈</span>
+                    <span id="display-company-name">NexTech Corp</span>
+                </div>
+                <div class="stat-pill money-pill">
+                    <span class="stat-label">Баланс:</span>
+                    <span id="val-cash" class="stat-val">$2,500,000</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Прибуток/міс:</span>
+                    <span id="val-profit" class="stat-val positive">+$45,000</span>
+                </div>
+            </div>
+
+            <div class="hud-right">
+                <div class="stat-pill">
+                    <span class="stat-label">Фани:</span>
+                    <span id="val-fans" class="stat-val">12.5k</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Дата:</span>
+                    <span id="val-date" class="stat-val">15 Жов 2026</span>
+                </div>
+                <div class="time-controls">
+                    <button class="t-btn active" data-speed="1">1x</button>
+                    <button class="t-btn" data-speed="2">2x</button>
+                    <button class="t-btn" data-speed="5">5x</button>
+                    <button class="t-btn pause" data-speed="0">⏸</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Головна робоча зона (3D Офіс / Фон) -->
+        <main id="main-viewport">
+            <div id="office-canvas-container"></div>
+            
+            <div id="office-overlay-info">
+                <h2>Головний R&D Офіс • Рівень 1</h2>
+                <p>Працівники працюють над поліпшенням архітектури чипів.</p>
+            </div>
+        </main>
+
+        <!-- Червона плаваюча кнопка дії (+) праворуч посередині -->
+        <div id="action-btn-container">
+            <button id="fab-main-btn" title="Створити новий проєкт">+</button>
+            
+            <!-- Радіальне меню категорій -->
+            <div id="radial-menu" class="hidden">
+                <button class="radial-item" data-type="phone" style="--angle: 150deg;">
+                    <span class="r-icon">📱</span>
+                    <span class="r-text">Смартфон</span>
+                </button>
+                <button class="radial-item" data-type="tablet" style="--angle: 180deg;">
+                    <span class="r-icon">📟</span>
+                    <span class="r-text">Планшет</span>
+                </button>
+                <button class="radial-item" data-type="laptop" style="--angle: 210deg;">
+                    <span class="r-icon">💻</span>
+                    <span class="r-text">Ноутбук</span>
+                </button>
+                <button class="radial-item" data-type="pc" style="--angle: 240deg;">
+                    <span class="r-icon">🖥️</span>
+                    <span class="r-text">ПК</span>
+                </button>
+                <button class="radial-item" data-type="os" style="--angle: 270deg;">
+                    <span class="r-icon">⚙️</span>
+                    <span class="r-text">Власна ОС</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Повноекранний 3-колонковий 3D Конструктор Смартфона -->
+        <div id="device-builder-modal" class="hidden">
+            <div class="builder-header">
+                <h2>🛠️ Інженерний CAD-конструктор: Смартфон нового покоління</h2>
+                <button id="close-builder-btn" class="close-x">✕</button>
+            </div>
+
+            <div class="builder-body">
+                <!-- Ліва колонка: вибір вузла -->
+                <aside class="builder-col left-col">
+                    <h3>Вузли пристрою</h3>
+                    <ul class="nav-tree">
+                        <li class="active" data-cat="chassis">🔲 Корпус та Матеріали</li>
+                        <li data-cat="soc">⚡ Процесор (SoC)</li>
+                        <li data-cat="camera">📷 Камери та Оптика</li>
+                        <li data-cat="battery">🔋 Акумулятор та Зарядка</li>
+                        <li data-cat="screen">📱 Дисплей (Матриця)</li>
+                    </ul>
+
+                    <div class="view-toggles">
+                        <label>
+                            <input type="checkbox" id="exploded-view-chk">
+                            Вибухова схема (Exploded View)
+                        </label>
+                    </div>
+                </aside>
+
+                <!-- Центральна колонка: інтерактивна 3D сцена -->
+                <section class="builder-col center-col">
+                    <div id="builder-3d-canvas"></div>
+
+                    <!-- Телеметрія в реальному часі -->
+                    <div class="telemetry-bar">
+                        <div class="t-item">
+                            <span class="t-lbl">Собівартість:</span>
+                            <span id="tel-cost" class="t-val highlight">$385</span>
+                        </div>
+                        <div class="t-item">
+                            <span class="t-lbl">Товщина:</span>
+                            <span id="tel-thick" class="t-val">7.8 мм</span>
+                        </div>
+                        <div class="t-item">
+                            <span class="t-lbl">Вага:</span>
+                            <span id="tel-weight" class="t-val">198 г</span>
+                        </div>
+                        <div class="t-item">
+                            <span class="t-lbl">Бенчмарк:</span>
+                            <span id="tel-score" class="t-val">1,420,000</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Права колонка: список доступних комплектуючих -->
+                <aside class="builder-col right-col">
+                    <h3 id="right-col-title">Доступні деталі</h3>
+                    <div id="parts-catalog" class="parts-grid">
+                        <!-- Динамічно заповнюється скриптом game.js -->
+                    </div>
+
+                    <div class="action-footer">
+                        <button id="btn-start-production" class="btn-primary">Запустити у виробництво</button>
+                    </div>
+                </aside>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
